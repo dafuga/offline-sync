@@ -453,6 +453,7 @@ class OfflineSyncEngineService {
   now;
   createId;
   syncChain = Promise.resolve();
+  flushedWhileWaiting = new Map;
   flushTimer = null;
   constructor(config) {
     this.config = config;
@@ -518,6 +519,8 @@ class OfflineSyncEngineService {
         if (!this.config.isOnline())
           break;
         await this.replay.run(operation);
+        if (this.flushedWhileWaiting.has(operation.id))
+          this.flushedWhileWaiting.set(operation.id, true);
       }
       await this.refreshStats();
     });
@@ -525,7 +528,12 @@ class OfflineSyncEngineService {
   replayQueuedOperation(operation) {
     if (!this.config.isOnline())
       return Promise.resolve(null);
+    this.flushedWhileWaiting.set(operation.id, false);
     return this.runSerialized(async () => {
+      const flushed = this.flushedWhileWaiting.get(operation.id);
+      this.flushedWhileWaiting.delete(operation.id);
+      if (flushed)
+        return null;
       const response = await this.replay.run(operation);
       await this.refreshStats();
       return response;

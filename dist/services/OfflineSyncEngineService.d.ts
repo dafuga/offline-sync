@@ -22,6 +22,7 @@ export declare class OfflineSyncEngineService {
     private readonly now;
     private readonly createId;
     private syncChain;
+    private readonly flushedWhileWaiting;
     private flushTimer;
     constructor(config: OfflineSyncEngineServiceConfig);
     start(): Promise<void>;

@@ -68,6 +68,24 @@ describe('OfflineSyncEngineService concurrency', () => {
 		]);
 		expect(maxActive).toBe(1);
 	});
+
+	it('sends an explicitly replayed operation once when a queue flush runs first', async () => {
+		const store = createMemoryOfflineStore();
+		const fetch = vi.fn(async () => Response.json({ success: true }));
+		const engine = createEngine(store, { fetch });
+		const queued = await engine.enqueueOperation({
+			url: 'https://example.com/api/items',
+			method: 'POST',
+			headers: {},
+			body: '{}',
+			createdAt: 5,
+			occurredAt: 5
+		});
+
+		await Promise.all([engine.flushQueue(), engine.replayQueuedOperation(queued)]);
+		expect(fetch).toHaveBeenCalledTimes(1);
+		expect(store.operations.size).toBe(0);
+	});
 });
 
 function createEngine(
